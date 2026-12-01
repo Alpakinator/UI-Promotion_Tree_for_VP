@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """The .modinfo: what ships, its md5 values and version.
 
-  python3 scripts/checks.py               check the staged .modinfo (pre-commit hook)
-  python3 scripts/checks.py --rev REV     check a commit instead
-  python3 scripts/checks.py tag TAG       TAG is annotated and matches its commit's .modinfo version
-  python3 scripts/checks.py fix-md5 [DIR] [--dry-run]
+  python3 .github/checks.py               check the staged .modinfo (pre-commit hook)
+  python3 .github/checks.py --rev REV     check a commit instead
+  python3 .github/checks.py tag TAG       TAG is annotated and matches its commit's .modinfo version
+  python3 .github/checks.py fix-md5 [DIR] [--dry-run]
                                           rewrite stale md5 values in DIR's .modinfo (default: repo root)
-  python3 scripts/checks.py shipped [DIR] [-z]
+  python3 .github/checks.py shipped [DIR] [-z]
                                           print the .modinfo and the files it lists: what ships
-  python3 scripts/checks.py version [--rev REV]
+  python3 .github/checks.py version [--rev REV]
                                           print the .modinfo version
 """
 import hashlib
@@ -126,7 +126,7 @@ def check_modinfo(tree, problems):
         if data is None:
             problems.append("%s lists %s, which is not in %s" % (name, path, tree.label()))
         elif md5 != md5_of(data):
-            problems.append("%s: stale md5 for %s. Run: python3 scripts/checks.py fix-md5" % (name, path))
+            problems.append("%s: stale md5 for %s. Run: python3 .github/checks.py fix-md5" % (name, path))
     shipped_dirs = {p.split("/")[0] + "/" for p in listed if "/" in p}
     for path in tree.paths:
         if any(path.startswith(d) for d in shipped_dirs) and path not in listed:
@@ -179,7 +179,7 @@ def shipped(tree):
 
 def check_tag(tag, problems):
     if git("cat-file", "-t", "refs/tags/" + tag, check=False).strip() != b"tag":
-        problems.append("%s is missing or not an annotated tag; make it with scripts/tag-release NOTES.md" % tag)
+        problems.append("%s is missing or not an annotated tag; make it with devtools/tag-release NOTES.md" % tag)
         return None
     commit = git("rev-parse", "refs/tags/%s^{commit}" % tag).decode().strip()
     tree = GitTree(commit)

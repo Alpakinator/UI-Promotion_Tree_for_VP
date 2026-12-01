@@ -1,9 +1,12 @@
-# Pushing a version tag (v<version>) publishes a Release with the mod zip. The zip
-# always has the same name, so this link serves the newest version:
-# https://github.com/Alpakinator/UI-Promotion_Tree_for_VP/releases/latest/download/UI-Promotion-Tree-for-VP.zip
-# Inside is the mod folder named after the .modinfo, holding the .modinfo and the
-# files it lists, ready to drop into MODS. The annotated tag's message becomes the
-# release notes; scripts/tag-release makes the tag and keeps "###" headings.
+# Pushing a version tag (v<version>) publishes a Release. Two ways to get it:
+# - The attached zip, always the same name, so the forum's link serves the newest:
+#   https://github.com/Alpakinator/UI-Promotion_Tree_for_VP/releases/latest/download/UI-Promotion-Tree-for-VP.zip
+#   Inside is the mod folder named after the .modinfo, holding the .modinfo and the
+#   files it lists, ready to drop into MODS.
+# - GitHub's source code download of the tag, which the VP installer takes. It holds
+#   only the mod: .gitattributes keeps .github (this workflow, checks.py) out of it.
+# The annotated tag's message becomes the release notes; devtools/tag-release (local)
+# makes the tag and keeps "###" headings.
 
 name: release
 
@@ -26,14 +29,14 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
-          python3 scripts/checks.py tag "$TAG"
+          python3 .github/checks.py tag "$TAG"
       - name: Build the zip and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          modinfo=$(python3 scripts/checks.py shipped | head -n 1)
-          python3 scripts/checks.py shipped -z | xargs -0 git archive --format=zip \
+          modinfo=$(python3 .github/checks.py shipped | head -n 1)
+          python3 .github/checks.py shipped -z | xargs -0 git archive --format=zip \
             --prefix="${modinfo%.modinfo}/" -o UI-Promotion-Tree-for-VP.zip HEAD --
           gh release create "$TAG" UI-Promotion-Tree-for-VP.zip \
-            --title "Version $(python3 scripts/checks.py version)" --notes-from-tag
+            --title "Version $(python3 .github/checks.py version)" --notes-from-tag
