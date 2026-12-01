@@ -38,14 +38,6 @@ function GetActionForPromotion(promotionID)
 end
 
 --
--- Ranked promotions
---
--- This only decides how the unit tool tip groups promotions; the tree graph
--- uses the prereq columns directly.
---
-local sMatchRank = "_[0-9IV]+$"
-
---
 -- Families are read off the name the player sees, not the type.  Vox Populi
 -- does not always keep the two in step: PROMOTION_SORTIE is shown as "Ace Pilot
 -- IV" and is the fourth rank of PROMOTION_INTERCEPTION_1..3, but nothing in its
@@ -57,21 +49,8 @@ local sMatchRank = "_[0-9IV]+$"
 -- behaves as it did before rather than losing families altogether.  Across the
 -- whole of Vox Populi this changes one chain and nothing else.
 --
+local sMatchRank = "_[0-9IV]+$" -- a rank suffix on a promotion type
 local sMatchRankName = "[ _][0-9IVX]+$"
-
-function IsRankedPromotion(promotionType)
-  if
-    promotionType == "PROMOTION_MEDIC"
-    or promotionType == "PROMOTION_CHARGE"
-    or promotionType == "PROMOTION_ANTI_AIR"
-    or promotionType == "PROMOTION_SPLASH"
-    or promotionType == "PROMOTION_NAVIGATOR"
-  then
-    return true
-  end
-
-  return (promotionType:match(sMatchRank) ~= nil)
-end
 
 function GetPromotionBase(promotionType, promotionName)
   if promotionName and promotionName:match(sMatchRankName) then

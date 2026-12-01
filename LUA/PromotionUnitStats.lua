@@ -530,10 +530,6 @@ local function combinedAttackDefense(attack, defense)
   return table.concat(parts, "; ")
 end
 
-local function sumForTypes(types, field)
-  return promotionFieldTotal(types, field)
-end
-
 local function withHoveredPromotion(types, hoverType, held)
   if not hoverType or held[hoverType] then
     return types
@@ -1106,10 +1102,6 @@ function Stats.Build(unitDefinition, liveUnit, heldSet, hoveredPromotionType)
   if rangedAttack == nil then
     rangedAttack = promotionFieldTotal(heldTypes, "RangedAttackModifier")
   end
-  local rangedDefense = readLiveNumber(liveUnit, "GetRangedDefenseModifier")
-  if rangedDefense == nil then
-    rangedDefense = promotionFieldTotal(heldTypes, "RangedDefenseMod")
-  end
   local promotionDefenseModifier = promotionFieldTotal(heldTypes, "DefenseMod")
   local otherDefenseModifier = defenseModifier - promotionDefenseModifier
 
@@ -1121,7 +1113,6 @@ function Stats.Build(unitDefinition, liveUnit, heldSet, hoveredPromotionType)
     attackModifier = attackModifier + numberOrZero(hoveredDefinition.AttackMod)
     defenseModifier = defenseModifier + numberOrZero(hoveredDefinition.DefenseMod)
     rangedAttack = rangedAttack + numberOrZero(hoveredDefinition.RangedAttackModifier)
-    rangedDefense = rangedDefense + numberOrZero(hoveredDefinition.RangedDefenseMod)
   end
 
   local unconditionalDefenseModifier = defenseModifier - otherDefenseModifier

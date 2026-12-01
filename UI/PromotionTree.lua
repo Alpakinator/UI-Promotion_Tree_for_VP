@@ -5,10 +5,8 @@ print("This is the 'UI - Promotion Tree' mod script.")
 include("IconSupport")
 include("InstanceManager")
 
-bDebug = false
 ClassMode = false
 
-include("DebugPrint")
 include("ControlUtils")
 include("ButtonManager")
 include("PipeManager")
@@ -23,11 +21,10 @@ include("PromotionExtraPromotions")
 include("PromotionUnitStats")
 include("PromotionStatsPanel")
 
--- PANEL provides a fallback when screen dimensions are unavailable. PIPE is
--- retained for manager initialization; routes use measured native atlas pieces.
+-- PANEL provides a fallback when screen dimensions are unavailable.
 local config = {
-  normal = { NAME = "Normal", PANEL = 900, PIPE = 8, BUTTON = "ButtonInstance" },
-  small = { NAME = "Small", PANEL = 768, PIPE = 8, BUTTON = "ButtonInstanceSmall" },
+  normal = { NAME = "Normal", PANEL = 900, BUTTON = "ButtonInstance" },
+  small = { NAME = "Small", PANEL = 768, BUTTON = "ButtonInstanceSmall" },
 }
 local panelHeight = nil
 local sidebarCenterY = nil
@@ -179,7 +176,7 @@ end
 local usesLargeCards = false
 
 function PlaceDropDown()
-  DrawPromotionDropDown(sidebarLeftMargin, sidebarCenterY - (classCardHeight / 2))
+  DrawPromotionDropDown()
 
   AdjustClassGroupWidth(sidebarWidth)
 
@@ -187,9 +184,7 @@ function PlaceDropDown()
 end
 
 function PlaceUnit(liveUnit)
-  local unitCardX = sidebarLeftMargin
-  local unitCardY = sidebarCenterY - (unitCardHeight / 2)
-  DrawUnitBox(unitCardX, unitCardY, liveUnit)
+  DrawUnitBox(liveUnit)
 
   AdjustClassGroupWidth(sidebarWidth)
 
@@ -210,7 +205,7 @@ function PlaceUnit(liveUnit)
     )
   end
 
-  PlacePromotions(liveUnit, combatClass, unitCardX + unitCardWidth, sidebarCenterY)
+  PlacePromotions(liveUnit, combatClass)
 end
 
 -- The toolbar stays at native size. Only the complete promotion diagram is
@@ -242,7 +237,7 @@ function ResolvePromotionViewport()
   }
 end
 
-function PlacePromotions(liveUnit, classKey, sourceX, sourceY)
+function PlacePromotions(liveUnit, classKey)
   local perfClock = os and os.clock
   local perfStart = perfClock and perfClock()
   local currentConfig = usesLargeCards and config.normal or config.small
@@ -417,15 +412,13 @@ function DrawTreeLayout(layout, liveUnit, classKey, originX, originY, viewportH,
       sidebarCenterY - originY
     )
   local boxWidth = liveUnit and unitCardWidth or classCardWidth
-  local boxHeight = liveUnit and unitCardHeight or classCardHeight
   local painted, bridge = PromotionJoinUnitSource(
     layout,
     routes,
     originX,
     originY,
     sidebarLeftMargin + boxWidth + 2,
-    sidebarCenterY,
-    boxHeight
+    sidebarCenterY
   )
   local pipeOptions = {
     scale = scale,
@@ -556,9 +549,7 @@ function AdjustBaseGroupWidth(width)
   SetWidth(Controls.BaseBar, width)
 end
 
-function DrawPromotionDropDown(x, y)
-  dprint("Place dropdown menu at (%i, %i)", x, y)
-
+function DrawPromotionDropDown()
   Controls.ClassLabel:SetText(Locale.ConvertTextKey("TXT_KEY_PROMO_GROUP_CLASS"))
 
   Controls.DropDownBox:SetHide(false)
@@ -570,9 +561,7 @@ function DrawPromotionDropDown(x, y)
   Controls.Legend:SetHide(true)
 end
 
-function DrawUnitBox(x, y, liveUnit)
-  dprint("Place unit box for %s at (%i, %i)", liveUnit:GetName(), x, y)
-
+function DrawUnitBox(liveUnit)
   Controls.ClassLabel:SetText(Locale.ConvertTextKey("TXT_KEY_PROMO_GROUP_UNIT"))
 
   Controls.UnitBox:SetHide(false)
@@ -593,7 +582,6 @@ function DrawUnitBox(x, y, liveUnit)
 end
 
 function DrawPromotionButton(x, y, liveUnit, promotionType, classKey, node)
-  dprint("Place %s at (%i, %i)", promotionType, x, y)
   local promotion = GameInfo.UnitPromotions[promotionType]
 
   local promotionName = Locale.ConvertTextKey(promotion.Description)
@@ -663,7 +651,7 @@ function DrawPromotionButton(x, y, liveUnit, promotionType, classKey, node)
       if activeClassPlan and activeClassKey == classKey then
         local changed = PromotionClassPlanner.Toggle(activeClassPlan, promotionType)
         if changed then
-          PlacePromotions(nil, classKey, sidebarLeftMargin + classCardWidth, sidebarCenterY)
+          PlacePromotions(nil, classKey)
         end
       end
     end)
@@ -793,7 +781,6 @@ function OnDisplay(unitID)
   end
   Controls.SwitchModeButton:SetHide(false)
   selectedUnitID = unitID
-  dprint("OnDisplay(%i)", selectedUnitID or 0)
   if not isTreeVisible then
     -- Every opening starts with Small cards; D switches to Normal until the
     -- panel closes. Switching mode while open keeps the chosen size.
@@ -808,8 +795,6 @@ end
 LuaEvents.PromotionTreeDisplay.Add(OnDisplay)
 
 function OnResize(isChecked)
-  dprint("OnResize(%s)", (isChecked and "true" or "false"))
-
   if isChecked then
     Small()
   else
@@ -898,12 +883,7 @@ function OnSelectCombatClass(classIndex)
     print("Promotion Tree: no valid unit flag atlas for " .. tostring(unit and unit.Type))
   end
 
-  PlacePromotions(
-    nil,
-    g_ClassList[classIndex].Key,
-    sidebarLeftMargin + classCardWidth,
-    sidebarCenterY
-  )
+  PlacePromotions(nil, g_ClassList[classIndex].Key)
 end
 
 function OnSelectPromotion(promotionID)
@@ -924,7 +904,7 @@ function OnResetClassPlan()
     return
   end
   PromotionClassPlanner.Reset(activeClassPlan)
-  PlacePromotions(nil, activeClassKey, sidebarLeftMargin + classCardWidth, sidebarCenterY)
+  PlacePromotions(nil, activeClassKey)
 end
 Controls.ResetClassPlanButton:RegisterCallback(Mouse.eLClick, OnResetClassPlan)
 
@@ -940,27 +920,19 @@ end
 Events.SerialEventUnitInfoDirty.Add(OnUnitInfoDirty)
 
 function Hide()
-  dprint("Hide()")
-
   ContextPtr:SetHide(true)
 end
 
 function Show()
-  dprint("Show()")
-
   ContextPtr:SetHide(false)
 end
 
 function Small()
-  dprint("Small()")
-
   Resize(config.small)
   Show()
 end
 
 function Normal()
-  dprint("Normal()")
-
   Resize(config.normal)
   Show()
 end
@@ -984,8 +956,6 @@ function ResolvePanelHeight(config)
 end
 
 function Resize(config)
-  dprint("Resize to %s", config.NAME)
-
   local requestedPanelHeight = ResolvePanelHeight(config)
 
   -- Reinitializing either manager without releasing its current instances leaves
@@ -1004,20 +974,10 @@ function Resize(config)
   promotionCardWidth, promotionCardHeight =
     ButtonManagerInit(config.BUTTON, "Button", Controls.ScrollPanel)
 
-  PipeManagerInit(config.PIPE, "PipeInstance", "PipeIcon", Controls.ScrollPanel)
-end
-
-function Debug()
-  bDebug = true
-end
-
-function NoDebug()
-  bDebug = false
+  PipeManagerInit("PipeInstance", "PipeIcon", Controls.ScrollPanel)
 end
 
 function Init()
-  dprint("Init()")
-
   Resize(config.small)
   Controls.ResizeButton:SetCheck(true)
   Hide()

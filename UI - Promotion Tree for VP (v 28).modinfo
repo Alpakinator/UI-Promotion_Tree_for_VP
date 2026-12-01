@@ -6,15 +6,13 @@
     <Description>Displays promotion trees for owned units and database-derived combat classes and variants. Includes unit statistics with live promotion hover previews and related-promotion highlighting.
 
 Expanded edition -Alpakinator - vibe-coded with GPT-6.1 Sol:
-Adaptable Tree planning alorithm, UI, reactivity, unit stats, better icons, tree and sidebar presentation, path highlighting, performance, and code readability.
+Adaptable Tree planning algorithm, UI, reactivity, unit stats, better icons, tree and sidebar presentation, path highlighting, performance, and code readability.
 
-Requires Community Patch and Vox Populi. Opens from the Additional Information menu.
-
-Layout derived from http://gaming.stackexchange.com/questions/15846/123</Description>
+Requires Community Patch and Vox Populi. Opens from the Additional Information menu.</Description>
     <Authors>William Howard (Updated for EUI by Amir Kamal; Enhancement update for VP by UndeadDevel)</Authors>
     <SpecialThanks>Translation: Russian - Tomahawk.nsk</SpecialThanks>
     <HideSetupGame>0</HideSetupGame>
-    <Homepage>https://forums.civfanatics.com/threads/community-patch-how-to-install.528034/</Homepage>
+    <Homepage>https://forums.civfanatics.com/threads/promotion-tree-for-vp-remastered.705023/</Homepage>
     <AffectsSavedGames>0</AffectsSavedGames>
     <SupportsSinglePlayer>1</SupportsSinglePlayer>
     <SupportsMultiplayer>0</SupportsMultiplayer>
@@ -29,36 +27,29 @@ Layout derived from http://gaming.stackexchange.com/questions/15846/123</Descrip
     <Mod id="d1b6328c-ff44-4b0d-aad7-c657f83610cd" minversion="133" maxversion="999" title="(1) Community Patch" />
     <Mod id="8411a7a8-dad3-4622-a18e-fcc18324c799" minversion="17" maxversion="999" title="(2) Vox Populi" />
   </Dependencies>
-  <References>
-    <Mod id="21e78f1f-06f9-4147-ac61-75aa7c403d18" minversion="3" maxversion="999" title="Utils - Modular DiploCorner" />
-    <Mod id="609a05b4-0231-4eaa-9ad1-a2d79e1fc16d" minversion="0" maxversion="999" title="Promotions - Subs Silent Running" />
-    <Mod id="a6e2d8b9-4675-4409-aa06-b9a9469d3cef" minversion="0" maxversion="999" title="Promotions - AntiAir Specialisations" />
-  </References>
+  <References />
   <Blocks />
   <Files>
     <File md5="8592E1C1E3D4933D9F4BBE3C28B96564" import="1">LUA/ButtonManager.lua</File>
     <File md5="8B7104F34E47D1824CFFAF1AB03FFD48" import="1">LUA/ControlUtils.lua</File>
-    <File md5="F86593F57536E8314F9D7210AEF97CD4" import="1">LUA/DebugPrint.lua</File>
-    <File md5="45EDD6412D11883E563776E494C29B5C" import="1">LUA/PipeManager.lua</File>
+    <File md5="2E9B3A7D3B9A80C787EBD213357788DB" import="1">LUA/PipeManager.lua</File>
     <File md5="E1AD8A4E81D1042472DD48A3AE44D03A" import="1">LUA/PromotionClassCatalog.lua</File>
     <File md5="BC182DC5DB2BC62E56D6986C32BB678B" import="1">LUA/PromotionClassPlanner.lua</File>
     <File md5="C86E2123090014AC7D4F00F015A4419F" import="1">LUA/PromotionExtraPromotions.lua</File>
     <File md5="B3EF67F22A154109BCCC2F723C10567E" import="1">LUA/PromotionHover.lua</File>
-    <File md5="7BB0381772A65B30C8ABC690E27A62F4" import="1">LUA/PromotionPresentation.lua</File>
+    <File md5="DEA69BC8881081F8917B15577A545B4A" import="1">LUA/PromotionPresentation.lua</File>
     <File md5="20DF40C97CE25CEDDE72F0868A9058D3" import="1">LUA/PromotionStatsPanel.lua</File>
-    <File md5="7204B397ABC7CFAC79F67C83A4E31768" import="1">LUA/PromotionTreeLayout.lua</File>
-    <File md5="72177CA5AAF6B1586D382CDFD092D5AA" import="1">LUA/PromotionUnitStats.lua</File>
-    <File md5="D00B704189B388E84C82F6FB2C327855" import="1">LUA/PromotionUtils.lua</File>
+    <File md5="8B340B8BFA05726BB8E7FD0ABA343A88" import="1">LUA/PromotionTreeLayout.lua</File>
+    <File md5="45329B8A2F12AD3E230EE8EA8EA921B5" import="1">LUA/PromotionUnitStats.lua</File>
+    <File md5="74590AB604C915B25001439CCE687254" import="1">LUA/PromotionUtils.lua</File>
     <File md5="5DE4A987126A84A9A1D8E2DBDD984C0F" import="1">LUA/SidebarCard.lua</File>
-    <File md5="D276550C4D80DF9CB054FC4B1A5884A7" import="0">SQL/UIPromotionTree.sql</File>
-    <File md5="EEAED4F29E7BDF835D95AB256FC292E4" import="0">UI/PromotionTree.lua</File>
+    <File md5="358368688D2B8310F0FA3D2433D8BB19" import="0">UI/PromotionTree.lua</File>
     <File md5="672ECAC6F10942313B01F456E09EB1A9" import="0">UI/PromotionTree.xml</File>
-    <File md5="31A8147B07B6E9BAE9749D691F3448A4" import="0">XML/UIPromotionTree.xml</File>
+    <File md5="517E0974999923A40BA3239FD476FCB9" import="0">XML/UIPromotionTree.xml</File>
   </Files>
   <Actions>
     <OnModActivated>
       <UpdateDatabase>XML/UIPromotionTree.xml</UpdateDatabase>
-      <UpdateDatabase>SQL/UIPromotionTree.sql</UpdateDatabase>
     </OnModActivated>
   </Actions>
   <EntryPoints>

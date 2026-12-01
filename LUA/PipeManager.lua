@@ -108,7 +108,7 @@ local H_CENTER_Y, V_CENTER_X = 11, 11
 local TURN_TRIM = 21
 -- A branch curve meets the straight band this far from its vertex.
 local CURVE_TANGENT = 8
-local legacyRouteUnit = 8 -- compatibility with old TreeLayout calls
+
 local instanceManager = nil
 local captureNativePiece = nil -- optional offline native-pixel audit
 local piecesByIdentity = {} -- exact physical duplicates in this draw
@@ -402,12 +402,7 @@ local function drawCompactCornerShoulder(x, y, kind, settings, colour, owners)
   )
 end
 
-function PipeManagerInit(iRouteUnit, sInstanceName, rootControl, parentControl)
-  if type(iRouteUnit) == "number" and iRouteUnit > 0 then
-    legacyRouteUnit = iRouteUnit
-  else
-    legacyRouteUnit = 8
-  end
+function PipeManagerInit(sInstanceName, rootControl, parentControl)
   instanceManager = InstanceManager:new(sInstanceName, rootControl, parentControl)
   piecesByIdentity = {}
   ownersByPieceIdentity = {}
@@ -431,40 +426,6 @@ function PipeManagerSetCapture(callback)
   end
   captureNativePiece = callback
   return true
-end
-
-function PipeManagerGetMetrics()
-  return {
-    imageW = NATIVE_TILE_WIDTH,
-    imageH = NATIVE_TILE_HEIGHT,
-    horizontalCentreY = H_CENTER_Y,
-    verticalCentreX = V_CENTER_X,
-    turnTrimWest = TURN_TRIM,
-    turnTrimEast = TURN_TRIM,
-    turnTrimNorth = TURN_TRIM,
-    turnTrimSouth = TURN_TRIM,
-  }
-end
-
-local function canonicalArms(arms)
-  if type(arms) ~= "string" then
-    return nil
-  end
-  local letters = {}
-  local seen = {}
-  for i = 1, #arms do
-    local letter = string.sub(arms, i, i)
-    if letter ~= "N" and letter ~= "S" and letter ~= "E" and letter ~= "W" then
-      return nil
-    end
-    if seen[letter] then
-      return nil
-    end
-    letters[#letters + 1] = letter
-    seen[letter] = true
-  end
-  table.sort(letters)
-  return table.concat(letters)
 end
 
 local function validNumber(value)
@@ -514,44 +475,6 @@ local function pathOptions(options)
     gaps = options.gaps or {},
     owners = owners,
   }
-end
-
--- Draw one explicit native T/cross tile. The caller must identify the
--- junction from the prerequisite graph; this function never scans contacts.
-function PipeManagerDrawJunction(x, y, arms, options)
-  local settings, reason = pathOptions(options)
-  if not settings then
-    return false, reason
-  end
-  if not validNumber(x) or not validNumber(y) then
-    return false, "invalid junction vertex"
-  end
-  local cell = JUNCTIONS[canonicalArms(arms)]
-  if not cell then
-    return false, "junction requires three or four arms"
-  end
-  if not instanceManager then
-    return false, "PipeManagerInit was not called"
-  end
-  local logicalX, logicalY = x - cell.anchorX, y - cell.anchorY
-  local left = screenCoordinate(logicalX, settings.scale, settings.offsetX)
-  local top = screenCoordinate(logicalY, settings.scale, settings.offsetY)
-  local right = screenCoordinate(logicalX + NATIVE_TILE_WIDTH, settings.scale, settings.offsetX)
-  local bottom = screenCoordinate(logicalY + NATIVE_TILE_HEIGHT, settings.scale, settings.offsetY)
-  emitNativePiece(
-    "TechBranches.dds",
-    left,
-    top,
-    right - left,
-    bottom - top,
-    NATIVE_TILE_WIDTH,
-    NATIVE_TILE_HEIGHT,
-    cell.offsetX,
-    cell.offsetY,
-    settings.colour,
-    settings.owners
-  )
-  return true
 end
 
 local function drawJunctionCell(x, y, cell, settings, owners)
@@ -671,7 +594,7 @@ local function drawRun(a, b, from, to, options)
   end
 end
 
-local function elbowTrim(bend, arm)
+local function elbowTrim(bend)
   if not bend then
     return 0
   end
@@ -706,8 +629,8 @@ local function compilePath(points, options)
   for i = 1, #points - 1 do
     local a, b = points[i], points[i + 1]
     local length = math.abs(b.x - a.x) + math.abs(b.y - a.y)
-    local startTrim = elbowTrim(bends[i], sideOf(a.x, a.y, b.x, b.y))
-    local endTrim = elbowTrim(bends[i + 1], sideOf(b.x, b.y, a.x, a.y))
+    local startTrim = elbowTrim(bends[i])
+    local endTrim = elbowTrim(bends[i + 1])
     if startTrim + endTrim > length then
       return nil, "segment too short for native elbows"
     end
@@ -1373,34 +1296,6 @@ function PipeManagerDrawNetwork(routes, options)
     end
   end
   return true
-end
-
--- Legacy TreeLayout API. x/y is the top-left of a route-unit square.
-function PipeManagerDrawHorizontalPipe(x, y, length, colour)
-  if length and length > 0 then
-    drawHorizontal(x, x + length, y + legacyRouteUnit / 2, 1, 0, 0, colour)
-  end
-end
-
-function PipeManagerDrawVerticalPipe(x, y, height, colour)
-  if height and height > 0 then
-    drawVertical(x + legacyRouteUnit / 2, y, y + height, 1, 0, 0, colour)
-  end
-end
-
-function PipeManagerDrawCorner(x, y, side, dir, fillet, colour)
-  if not fillet or type(dir) ~= "number" or dir == 0 then
-    return
-  end
-  local kind
-  if side == "spine" then
-    kind = (dir < 0) and "WN" or "WS"
-  elseif side == "branch" then
-    kind = (dir < 0) and "EN" or "ES"
-  end
-  if kind then
-    drawCorner(x + legacyRouteUnit / 2, y + legacyRouteUnit / 2, kind, 1, 0, 0, colour)
-  end
 end
 
 -- Last resort when a network cannot be drawn: every route on its own. Shared

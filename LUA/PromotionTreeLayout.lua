@@ -10,8 +10,7 @@
 --     vertical trunk; a child with several prerequisites there collects them
 --     on one vertical collector; nothing else touches;
 --   * every other contact is a plain crossing, drawn with an underpass gap.
---     The pipe of the lower-priority promotion path always passes under, so
---     two paths cross the same way everywhere.
+--     The vertical pipe always passes under the horizontal one.
 --
 -- Every graph is searched here, nothing is stored per tree: a quick
 -- estimate search for a start, then a row search scored by real channel
@@ -749,7 +748,7 @@ local function initialRows(g, s, links, seed)
   return rows
 end
 
-local function searchRows(g, s, rows, passes)
+local function searchRows(g, s, passes)
   local columns = g.columns
   local channels = s.channels
   local cells = {}
@@ -1723,14 +1722,6 @@ local function refineRows(g, s, passes)
 end
 
 --------------------------------------------------------------------------
--- Families: which pipe passes over at a crossing
---------------------------------------------------------------------------
-
--- A promotion path starts at a root or at a promotion with several
--- prerequisites and continues through single-prerequisite promotions. Paths
--- unlocked by something outside the class (a unique unit's promotions) rank
--- lowest; the rest rank by their first promotion's database order (Shock
--- before Drill), then by row, top first.
 -- Live search (the game path): an exact
 -- channel router kept live per channel, and a row search scored by it.
 local liveRefine
@@ -1742,7 +1733,7 @@ do
   -- order and its cost). Tracks are placed west to east; a left line settles
   -- when its last own track is placed, a right line when its first one is.
   -- Rewrites order/pos when it finds better. Returns value, nodes, aborted.
-  local function exactTrackOrder(k, order, pos, nL, nR, Lstraight, Rstraight, ownL, ownLN, ownR, ownRN, wL, wR, srcC, incumbent, cap)
+  local function exactTrackOrder(k, order, pos, nL, nR, Lstraight, Rstraight, ownL, ownLN, ownR, ownRN, wL, wR, incumbent, cap)
     local slots = {}
     for j = 1, k do slots[j] = order[j] end
     -- Work in local indices 1..k.
@@ -2755,7 +2746,7 @@ do
     local nodes, aborted = 0, false
     if not quick and k > 1 then
       value, nodes, aborted = exactTrackOrder(k, order, pos, nL, nR, Lstraight, Rstraight, ownL, ownLN, ownR, ownRN,
-        wL, wR, srcC, value, opts.nodeCap)
+        wL, wR, value, opts.nodeCap)
     end
     value = value + k * TRACK_COST
     -- Key: canonical track ids by first use in link order.
@@ -3653,7 +3644,7 @@ function PromotionTreeLayoutSolve(graph, geometry)
     lastColumns = columnsKey
     local s = buildObjects(g)
     -- Rows: searched.
-    local bestCost, bestCount = 0, nil
+    local bestCost, bestCount
     local trials, routings = 0, 0
     local liveRoutes
     do
@@ -3662,8 +3653,8 @@ function PromotionTreeLayoutSolve(graph, geometry)
       local bestRows
       bestCost = INF
       for seed = 1, refinePasses > 0 and 2 or 0 do
-        local rows = initialRows(g, s, links, seed)
-        local value, count = searchRows(g, s, rows, refinePasses > 0 and SEARCH_PASSES or START_PASSES)
+        initialRows(g, s, links, seed)
+        local value, count = searchRows(g, s, refinePasses > 0 and SEARCH_PASSES or START_PASSES)
         if value < bestCost then
           bestCost, bestCount = value, count
           bestRows = {}
@@ -3690,8 +3681,8 @@ function PromotionTreeLayoutSolve(graph, geometry)
             budget = RETRY_WORK
           end
           if budget and budget < MULTI_START_MIN then break end
-          local rows = initialRows(g, s, links, LIVE_STARTS[start])
-          local value = searchRows(g, s, rows, START_PASSES)
+          initialRows(g, s, links, LIVE_STARTS[start])
+          local value = searchRows(g, s, START_PASSES)
           local count, tried, score, routed, keys, work = liveRefine(g, s, fit, budget)
           spent = spent + work
           trials, routings = trials + tried, routings + routed

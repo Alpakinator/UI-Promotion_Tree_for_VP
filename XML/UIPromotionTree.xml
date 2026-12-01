@@ -28,12 +28,6 @@
 		<Row Tag="TXT_KEY_PROMO_DIPLO_CORNER_HOOK" >
 			<Text>Promotion Tree</Text>
 		</Row>
-		<Row Tag="TXT_KEY_PROMO_DIPLO_CORNER_HOOK_TT" >
-			<Text>Display the Promotion Tree to easily see which promotions are available for a combat class (recon, naval, melee, siege, etc)</Text>
-		</Row>
-		<Row Tag="TXT_KEY_PROMO_OPEN_TREE_FOR_UNIT_TT" >
-			<Text>Display the Promotion Tree to easily see which promotions this unit has and are available</Text>
-		</Row>
 		
 		<Row Tag="TXT_KEY_PROMO_SIZE" >
 			<Text>Small (key: 'D')</Text>
@@ -77,12 +71,6 @@
         <Row Tag="TXT_KEY_PROMO_DIPLO_CORNER_HOOK" >
             <Text>Beförderungsbaum</Text>
         </Row>
-        <Row Tag="TXT_KEY_PROMO_DIPLO_CORNER_HOOK_TT" >
-            <Text>Zeigt auf einfache Weise welche Beförderungen zu welchem Kampftyp gehören</Text>
-        </Row>
-        <Row Tag="TXT_KEY_PROMO_OPEN_TREE_FOR_UNIT_TT" >
-            <Text>Zeigt auf einfache Weise welche Beförderungen diese Einheit zur Verfügung hat</Text>
-        </Row>
         
         <Row Tag="TXT_KEY_PROMO_SIZE" >
             <Text>Klein (Taste: 'D')</Text>
@@ -125,12 +113,6 @@
 		</Row>        
 		<Row Tag="TXT_KEY_PROMO_DIPLO_CORNER_HOOK" >
 			<Text>Дерево повышений</Text>
-		</Row>
-		<Row Tag="TXT_KEY_PROMO_DIPLO_CORNER_HOOK_TT" >
-			<Text>При просмотре дерева повышений легко увидеть какие повышения доступны для боевых классов юнитов (разведчиков, военно-морских юнитов, войск ближнего боя, осадных юнитов и т.д.).</Text>
-		</Row>
-		<Row Tag="TXT_KEY_PROMO_OPEN_TREE_FOR_UNIT_TT" >
-			<Text>При просмотре дерева повышений легко увидеть какие повышения доступны для боевых классов юнитов</Text>
 		</Row>
 		
 		<Row Tag="TXT_KEY_PROMO_SIZE" >

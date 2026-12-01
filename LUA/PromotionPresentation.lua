@@ -451,9 +451,6 @@ function PromotionLayoutCached(graph, geometry)
   cache[key] = { layout = layout, used = cacheAccessOrder }
   return layout, false
 end
-function PromotionLayoutCacheStats()
-  return { hits = cacheHitCount, solves = layoutSolveCount }
-end
 function PromotionLayoutCacheClear()
   cache = {}
   cacheAccessOrder, cacheHitCount, layoutSolveCount = 0, 0, 0
@@ -462,7 +459,7 @@ end
 -- The unit/class box is fixed to the left panel while the promotion geometry
 -- is fitted inside the right viewport. Add its visual stem only after fitting
 -- so no prerequisite, solver placement, or cache key depends on sidebar art.
-function PromotionUnitSourceBridge(layout, originX, originY, boxRight, boxCentreY, boxHeight)
+function PromotionUnitSourceBridge(layout, originX, originY, boxRight, boxCentreY)
   if not layout or not layout.source or not layout.sourceRoutes or #layout.sourceRoutes == 0 then
     return nil
   end
@@ -486,8 +483,8 @@ end
 -- (or meets the spine head-on between roots) and the spine branches up and
 -- down from that point; no feed turns back along the box pipe. Returns the
 -- routes to draw (a copy; the cached ones stay unchanged) with the box pipe.
-function PromotionJoinUnitSource(layout, routes, originX, originY, boxRight, boxCentreY, boxHeight)
-  local bridge = PromotionUnitSourceBridge(layout, originX, originY, boxRight, boxCentreY, boxHeight)
+function PromotionJoinUnitSource(layout, routes, originX, originY, boxRight, boxCentreY)
+  local bridge = PromotionUnitSourceBridge(layout, originX, originY, boxRight, boxCentreY)
   local out = {}
   for i = 1, #routes do
     out[i] = routes[i]
