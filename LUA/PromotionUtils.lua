@@ -40,11 +40,8 @@ end
 --
 -- Ranked promotions
 --
--- This only decides how the unit tool tip groups promotions.  It used to gate
--- the tree traversal as well, which is what hid Logistics from the naval
--- ranged tree: its only two in-class parents (Broadside and Indomitable) are
--- unranked, so the walk dead-ended at both.  The graph below uses the prereq
--- columns directly and does not consult this at all.
+-- This only decides how the unit tool tip groups promotions; the tree graph
+-- uses the prereq columns directly.
 --
 local sMatchRank = "_[0-9IV]+$"
 
