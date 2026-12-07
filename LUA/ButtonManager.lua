@@ -6,6 +6,9 @@ local BLUE_FOCUSED = Color(0.22, 0.62, 1, 1)
 local BLUE_NEIGHBOR = Color(0.34, 0.72, 1, 1)
 local PULSE_FOCUSED = Color(0.30, 0.64, 1, 1)
 local PULSE_NEIGHBOR = Color(0.40, 0.72, 1, 1)
+-- The other of two promotion paths: a paler tint and a fainter pulse.
+local BLUE_OTHER = Color(0.70, 0.86, 1, 1)
+local PULSE_OTHER = Color(0.40, 0.72, 1, 0.35)
 local function pixel(v)
   return math.floor(v + 0.5)
 end
@@ -179,6 +182,21 @@ function ButtonManagerGetButton(x, y, tooltip, atlas, index, tech)
   button.Button:SetToolTipString(tooltip)
   button.Button:ClearCallback(Mouse.eLClick)
   button.Button:SetVoid1(-1)
+  -- Hidden unless the card is reached by two promotion paths.
+  local halfHeight = pixel(iconSize / 2)
+  for i, key in ipairs({ "TopHalf", "BottomHalf" }) do
+    local half = button[key]
+    if half then
+      half:SetSizeVal(cardWidth, i == 1 and halfHeight or iconSize - halfHeight)
+      half:SetOffsetVal(0, i == 1 and 0 or halfHeight)
+      half:SetToolTipString(tooltip)
+      half:ClearCallback(Mouse.eLClick)
+      half:SetHide(true)
+    end
+  end
+  if button.PathOrder then
+    button.PathOrder:SetHide(true)
+  end
   local hooked = IconHookup(index, iconSize, atlas, button.Portrait) == true
   button.PortraitFrame:SetHide(not hooked)
   -- The original mod displays the available 45px/64px artwork at native
@@ -204,19 +222,44 @@ function ButtonManagerGetButton(x, y, tooltip, atlas, index, tech)
   return button
 end
 
+-- Numbers a card with its place on an auto-promotion path (nil hides it).
+function ButtonManagerSetPathOrder(button, order)
+  if button.PathOrder then
+    button.PathOrder:SetText(order and ("[COLOR_YELLOW]" .. order .. "[ENDCOLOR]") or "")
+    button.PathOrder:SetHide(order == nil)
+  end
+end
+
 function ButtonManagerSetHighlightState(button, state)
   button.highlightState = state
 end
 
-function ButtonManagerSetHighlight(button, highlighted, focused)
+-- Shows a card's two half buttons (top first), each with its own callbacks:
+-- { enter = f, exit = f, click = f }.
+function ButtonManagerSetHalves(button, top, bottom)
+  for key, handlers in pairs({ TopHalf = top, BottomHalf = bottom }) do
+    local half = button[key]
+    if half then
+      half:RegisterCallback(Mouse.eMouseEnter, handlers.enter)
+      half:RegisterCallback(Mouse.eMouseExit, handlers.exit)
+      half:RegisterCallback(Mouse.eLClick, handlers.click)
+      half:SetHide(false)
+    end
+  end
+end
+
+function ButtonManagerSetHighlight(button, highlighted, focused, other)
   -- This is the only writer of hover styling after GetButton initializes it.
   -- Most cards keep the same state when the pointer moves to a neighbor.
-  local state = highlighted and (focused and 2 or 1) or 0
+  -- `other` marks a card only on the path the pointer is not choosing.
+  local state = highlighted and (focused and 2 or other and 3 or 1) or 0
   if button._promotionHighlight == state then
     return
   end
   button._promotionHighlight = state
-  local tint = highlighted and (focused and BLUE_FOCUSED or BLUE_NEIGHBOR) or WHITE
+  local tint = highlighted
+      and (focused and BLUE_FOCUSED or other and BLUE_OTHER or BLUE_NEIGHBOR)
+    or WHITE
   for _, key in ipairs({ "EarnedHoverFrame", "AvailableFrame", "UnavailableFrame" }) do
     button[key]:SetColor(tint)
   end
@@ -227,12 +270,15 @@ function ButtonManagerSetHighlight(button, highlighted, focused)
   end
   for _, kind in ipairs({ "Earnt", "Available", "Unavailable" }) do
     button[kind .. "Pulse"]:SetHide(not highlighted)
-    button[kind .. "PulseFill"]:SetColor(focused and PULSE_FOCUSED or PULSE_NEIGHBOR)
+    button[kind .. "PulseFill"]:SetColor(
+      focused and PULSE_FOCUSED or other and PULSE_OTHER or PULSE_NEIGHBOR
+    )
     local normal = button[kind .. "Name"]
     local glow = button[kind .. "GlowName"]
     if normal and glow then
-      normal:SetHide(highlighted)
-      glow:SetHide(not highlighted)
+      local glowing = highlighted and not other
+      normal:SetHide(glowing)
+      glow:SetHide(not glowing)
     end
   end
 end

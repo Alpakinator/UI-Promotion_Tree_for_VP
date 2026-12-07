@@ -21,7 +21,21 @@
     <Row Tag="TXT_KEY_PROMOTREE_CLASS_MISSIONARY"><Text>Missionary</Text></Row>
     <Row Tag="TXT_KEY_PROMOTREE_CLASS_DIPLOMACY"><Text>Diplomacy</Text></Row>
 
-    <Row Tag="TXT_KEY_PROMO_REQUIRED_PROMOTION"><Text>Required promotion: {1_Name}</Text></Row>		
+    <Row Tag="TXT_KEY_PROMO_REQUIRED_PROMOTION"><Text>Required promotion: {1_Name}</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_PATH_TAKE"><Text>[COLOR_POSITIVE_TEXT]Click to take {1_Num} promotions:[ENDCOLOR] {2_List}</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_PATH_TWO"><Text>{1_Num} promotions away by two paths.[NEWLINE][COLOR_POSITIVE_TEXT]Click the top half to take:[ENDCOLOR] {2_List}[NEWLINE][COLOR_POSITIVE_TEXT]Click the bottom half to take:[ENDCOLOR] {3_List}</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_PATH_CHOOSE"><Text>{1_Num} promotions away by more than one path. Take the first one yourself to choose the path.</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_PATH_FAR"><Text>{1_Num} promotions away. This unit can take {2_Num} now.</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_RESET"><Text>Reset</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_SET"><Text>Set auto-promotion</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_EDIT"><Text>Edit auto-promotion</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_DONE"><Text>Done</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_CLEAR"><Text>Clear</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_TT"><Text>Units of this class take their promotions by themselves, in the order you set, whenever a promotion is ready. A unit skips promotions it already has, such as a unique unit's free ones, and any it cannot take. When none on the path is left, you choose as usual. Only for this game.</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_NONE"><Text>Off: no path is set.</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_CURRENT"><Text>Path: {1_List}</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_EDITING_TT"><Text>Click promotions in the order units should take them. Clicking a chosen one removes it and the later ones that need it. Clear turns auto-promotion off for this class.</Text></Row>
+    <Row Tag="TXT_KEY_PROMO_AUTO_PATH_STEP"><Text>Auto-promotion: step {1_Num}</Text></Row>
 		<Row Tag="TXT_KEY_PROMO_SWITCH_MODE" >
 			<Text>Switch Mode</Text>
 		</Row>

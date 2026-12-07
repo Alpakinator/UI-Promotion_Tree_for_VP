@@ -65,7 +65,12 @@
 				<Image Anchor="L,C" Offset="0,0" Size="64,64" ID="Portrait"/>
 
 				<Label Anchor="R,B" AnchorSide="i,i" Offset="2,14" Size="24,24" String="[ICON_RESEARCH]" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="ReqTech" />
+				<!-- Its place on the class's auto-promotion path. -->
+				<Label Anchor="L,T" Offset="2,2" Font="TwCenMT22" ColorSet="Beige_Black_Alpha" FontStyle="Stroke" ConsumeMouse="0" Hidden="1" ID="PathOrder" />
 			</Button>
+			<!-- A card two promotion paths lead to: each half takes one path (sized in ButtonManager). -->
+			<Button Anchor="L,T" Size="8,8" Color="0,0,0,0" StateOffsetIncrement="0,0" Hidden="1" ID="TopHalf" />
+			<Button Anchor="L,T" Size="8,8" Color="0,0,0,0" StateOffsetIncrement="0,0" Hidden="1" ID="BottomHalf" />
 		</Box>
 	</Instance>
 
@@ -106,7 +111,12 @@
 				<Image Anchor="L,C" Offset="0,0" Size="45,45" ID="Portrait"/>
 
 				<Label Anchor="R,B" AnchorSide="i,i" Offset="2,8" Size="24,24" String="[ICON_RESEARCH]" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" ID="ReqTech" />
+				<!-- Its place on the class's auto-promotion path. -->
+				<Label Anchor="L,T" Offset="1,0" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Stroke" ConsumeMouse="0" Hidden="1" ID="PathOrder" />
 			</Button>
+			<!-- A card two promotion paths lead to: each half takes one path (sized in ButtonManager). -->
+			<Button Anchor="L,T" Size="8,8" Color="0,0,0,0" StateOffsetIncrement="0,0" Hidden="1" ID="TopHalf" />
+			<Button Anchor="L,T" Size="8,8" Color="0,0,0,0" StateOffsetIncrement="0,0" Hidden="1" ID="BottomHalf" />
 		</Box>
 	</Instance>
 
@@ -216,6 +226,9 @@
 			</Box>
 			<GridButton Anchor="L,T" Offset="130,100" Size="88,34" String="Reset" Font="TwCenMT20"
 				Style="BaseButton" ConsumeMouse="1" Hidden="1" ID="ResetClassPlanButton" />
+			<!-- Class view: set the order units of this class take promotions in by themselves. -->
+			<GridButton Anchor="L,T" Offset="20,136" Size="198,34" Font="TwCenMT20"
+				Style="BaseButton" ConsumeMouse="1" Hidden="1" ID="AutoPathButton" />
             
 			<GridButton Anchor="L,T" Offset="20,30" Size="150,34" String="TXT_KEY_PROMO_SWITCH_MODE" Font="TwCenMT20" Style="BaseButton" ConsumeMouse="1" ID="SwitchModeButton" />
 			<CheckBox   Anchor="L,T" Offset="12,65" TextAnchorSide="Right" TextOffset="40,0" String="TXT_KEY_PROMO_SIZE" Font="TwCenMT20" ID="ResizeButton" />

@@ -15,8 +15,10 @@ include("PromotionClassCatalog")
 include("PromotionTreeLayout")
 include("PromotionPresentation")
 include("PromotionHover")
+include("PromotionPathPlan")
 include("SidebarCard")
 include("PromotionClassPlanner")
+include("PromotionAutoPath")
 include("PromotionExtraPromotions")
 include("PromotionUnitStats")
 include("PromotionStatsPanel")
@@ -56,29 +58,75 @@ local UpdateUnitStats
 
 local hoverGraph, cardsByPromotionType, relatedPromotionsByType, hoveredPromotionType =
   nil, {}, {}, nil
+-- Unit view: locked cards the unit can reach by taking several promotions at
+-- once, by promotion type (see PromotionPathPreviews). hoveredOption is the
+-- path under the pointer on a two-path card: 1 for its top half, 2 bottom.
+local pathPreviews, hoveredOption = {}, nil
+-- Class view: editing the class's auto-promotion path (PromotionAutoPath)
+-- instead of the free planner. pathOrderByType numbers the cards on the
+-- path shown: the one being edited, or the inspected unit's class's.
+local editingAutoPath = false
+local pathOrderByType = {}
 
 local function ResetPromotionHover(graph)
   hoverGraph, cardsByPromotionType, relatedPromotionsByType, hoveredPromotionType =
     graph, {}, {}, nil
+  hoveredOption = nil
 end
 
-local function HighlightPromotionRelations(promotionType)
+-- The cards and pipes a hover lights for a multi-pick card: the chosen path,
+-- and on a two-path card the other one, paler. More paths light together.
+local function PathHighlight(preview, optionIndex)
+  local options = preview.options
+  if #options <= 2 then
+    local chosen = optionIndex or 1
+    return options[chosen], options[3 - chosen]
+  end
+  local all = { cards = {}, edges = {} }
+  for _, option in ipairs(options) do
+    for key in pairs(option.cards) do
+      all.cards[key] = true
+    end
+    for key in pairs(option.edges) do
+      all.edges[key] = true
+    end
+  end
+  return all, nil
+end
+
+local function HighlightPromotionRelations(promotionType, optionIndex)
   if not hoverGraph then
     return
   end
-  local related = nil
-  if promotionType then
+  -- A card several promotions away lights the path a click would take
+  -- instead of its neighbours.
+  local path = promotionType and pathPreviews[promotionType]
+  local chosen, other = nil, nil
+  if path and path.options then
+    chosen, other = PathHighlight(path, optionIndex)
+  end
+  local related = chosen and chosen.cards
+  if promotionType and not related then
     related = relatedPromotionsByType[promotionType]
     if not related then
       related = PromotionHoverRelated(hoverGraph, promotionType)
       relatedPromotionsByType[promotionType] = related
     end
   end
+  local otherCards = other and other.cards or {}
   for name, button in pairs(cardsByPromotionType) do
-    ButtonManagerSetHighlight(button, related and related[name] or false, name == promotionType)
+    local onPath = related and related[name] or false
+    ButtonManagerSetHighlight(
+      button,
+      onPath or otherCards[name] or false,
+      name == promotionType,
+      not onPath and otherCards[name]
+    )
   end
   local focusedEdges = nil
-  if promotionType then
+  if chosen then
+    focusedEdges = chosen.edges
+  elseif promotionType then
     focusedEdges = {}
     local node = hoverGraph.nodes[promotionType]
     if node then
@@ -90,11 +138,70 @@ local function HighlightPromotionRelations(promotionType)
       end
     end
   end
-  PipeManagerHighlightEdges(focusedEdges)
-  hoveredPromotionType = promotionType
+  PipeManagerHighlightEdges(focusedEdges, other and other.edges)
+  hoveredPromotionType, hoveredOption = promotionType, optionIndex
   if UpdateUnitStats then
     UpdateUnitStats(promotionType)
   end
+end
+
+local function OnTakePromotionPath(promotionType, optionIndex)
+  local liveUnit = UI.GetHeadSelectedUnit()
+  local preview = pathPreviews[promotionType]
+  local option = preview and preview.take and preview.options[optionIndex]
+  if not liveUnit or liveUnit:GetID() ~= selectedUnitID or not option then
+    return
+  end
+  Events.AudioPlay2DSound("AS2D_INTERFACE_UNIT_PROMOTION")
+  PromotionPathStart(liveUnit, option.steps)
+end
+
+-- Two-path previews list the upper path first, matching the card halves.
+local function OrderPathOptions(layout)
+  local positions = {}
+  for _, button in ipairs(layout.buttons) do
+    positions[button.type] = button
+  end
+  PromotionPathOrderOptions(pathPreviews, function(promotionType)
+    local button = positions[promotionType]
+    if button then
+      return button.x, button.y
+    end
+  end)
+end
+
+local function PromotionNames(types)
+  local names = {}
+  for i, promotionType in ipairs(types) do
+    local promotion = GameInfo.UnitPromotions[promotionType]
+    names[i] = promotion and Locale.ConvertTextKey(promotion.Description) or promotionType
+  end
+  return table.concat(names, ", ")
+end
+
+-- Class view only. Off until the player sets a path for the class.
+function UpdateAutoPathButton()
+  local button = Controls.AutoPathButton
+  local saved = activeClassKey and PromotionAutoPath.Get(Game.GetActivePlayer(), activeClassKey)
+  local text, tooltip
+  if editingAutoPath then
+    text = Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_DONE")
+    tooltip = Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_EDITING_TT")
+  elseif saved then
+    text = Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_EDIT")
+    tooltip = Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_TT")
+      .. "[NEWLINE][NEWLINE]"
+      .. Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_CURRENT", PromotionNames(saved))
+  else
+    text = Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_SET")
+    tooltip = Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_TT")
+      .. "[NEWLINE][NEWLINE]"
+      .. Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_NONE")
+  end
+  button:SetText(text)
+  button:SetToolTipString(tooltip)
+  button:SetOffsetVal(sidebarLeftMargin, 136)
+  button:SetHide(false)
 end
 
 local function UpdateExperienceControls(liveUnit)
@@ -113,13 +220,18 @@ local function UpdateExperienceControls(liveUnit)
     local nextXP = liveUnit.ExperienceNeeded and liveUnit:ExperienceNeeded()
     label:SetText(nextXP and ("XP: " .. xp .. " / " .. nextXP) or ("XP: " .. xp))
     Controls.ResetClassPlanButton:SetHide(true)
+    Controls.AutoPathButton:SetHide(true)
   else
     local xp = PromotionClassPlanner.ExperienceForPlan(activeClassPlan)
     label:SetText("XP needed: " .. xp)
     -- Keep Reset beside Close. Below the enlarged class card it collides
     -- with the sidebar legend on short screens.
     Controls.ResetClassPlanButton:SetOffsetVal(sidebarLeftMargin + 110, 100)
+    Controls.ResetClassPlanButton:SetText(
+      Locale.ConvertTextKey(editingAutoPath and "TXT_KEY_PROMO_AUTO_PATH_CLEAR" or "TXT_KEY_PROMO_RESET")
+    )
     Controls.ResetClassPlanButton:SetHide(false)
+    UpdateAutoPathButton()
   end
   label:SetHide(false)
 end
@@ -250,17 +362,33 @@ function PlacePromotions(liveUnit, classKey)
   Controls.LayoutStatus:SetHide(true)
   local graphStart = perfClock and perfClock()
   local graph = BuildPromotionGraph(classKey, liveUnit)
+  pathPreviews = liveUnit and PromotionPathPreviews(graph, liveUnit) or {}
   inspectedUnit = liveUnit
   heldPromotions = nil
   if liveUnit then
     activeClassPlan, activeClassKey, plannedPromotionStates = nil, nil, nil
   else
     activeClassKey = classKey
-    if not plansByClassKey[classKey] then
-      plansByClassKey[classKey] = PromotionClassPlanner.New(graph)
+    if editingAutoPath then
+      activeClassPlan =
+        PromotionAutoPath.NewPlan(graph, PromotionAutoPath.Get(Game.GetActivePlayer(), classKey))
+    else
+      if not plansByClassKey[classKey] then
+        plansByClassKey[classKey] = PromotionClassPlanner.New(graph)
+      end
+      activeClassPlan = plansByClassKey[classKey]
     end
-    activeClassPlan = plansByClassKey[classKey]
     plannedPromotionStates = PromotionClassPlanner.States(activeClassPlan)
+  end
+  pathOrderByType = {}
+  local orderedTypes = nil
+  if liveUnit then
+    orderedTypes = PromotionAutoPath.ForUnit(liveUnit)
+  elseif editingAutoPath then
+    orderedTypes = activeClassPlan.sequence
+  end
+  for i, promotionType in ipairs(orderedTypes or {}) do
+    pathOrderByType[promotionType] = i
   end
   UpdateExperienceControls(liveUnit)
   DrawExtraPromotionPanel(liveUnit, graph)
@@ -464,6 +592,7 @@ function DrawTreeLayout(layout, liveUnit, classKey, originX, originY, viewportH,
     end
   end
   ResetPromotionHover(graph)
+  OrderPathOptions(layout)
   for _, button in ipairs(layout.buttons) do
     local drawn, err = pcall(
       DrawPromotionButton,
@@ -496,6 +625,7 @@ function DrawTreeLayoutBare(layout, liveUnit, classKey, originX, originY, graph)
   end
   PipeManagerDrawRoutesLenient(routes, { scale = scale, offsetX = originX, offsetY = originY, nativeArt = scale < 0.999 })
   ResetPromotionHover(graph)
+  OrderPathOptions(layout)
   for _, button in ipairs(layout.buttons) do
     pcall(
       DrawPromotionButton,
@@ -598,6 +728,16 @@ function DrawPromotionButton(x, y, liveUnit, promotionType, classKey, node)
         )
     end
   end
+  local path = liveUnit and pathPreviews[promotionType]
+  if path then
+    tooltip = tooltip .. "[NEWLINE][NEWLINE]" .. PromotionPathTooltip(path)
+  end
+  local pathOrder = pathOrderByType[promotionType]
+  if pathOrder then
+    tooltip = tooltip
+      .. "[NEWLINE][NEWLINE]"
+      .. Locale.ConvertTextKey("TXT_KEY_PROMO_AUTO_PATH_STEP", pathOrder)
+  end
 
   local button = ButtonManagerGetButton(
     x,
@@ -643,13 +783,29 @@ function DrawPromotionButton(x, y, liveUnit, promotionType, classKey, node)
     button.Available:SetHide(true)
     ButtonManagerSetHighlightState(button, "locked")
   end
+  -- A unit view numbers only the steps still ahead of the unit.
+  if pathOrder and not (liveUnit and state == "selected") then
+    ButtonManagerSetPathOrder(button, pathOrder)
+  end
   if liveUnit and state == "available" then
     button.Button:SetVoid1(promotion.ID)
     button.Button:RegisterCallback(Mouse.eLClick, OnSelectPromotion)
+  elseif path and path.take and #path.options == 1 then
+    button.Button:RegisterCallback(Mouse.eLClick, function()
+      OnTakePromotionPath(promotionType, 1)
+    end)
   elseif not liveUnit and state ~= "locked" then
     button.Button:RegisterCallback(Mouse.eLClick, function()
       if activeClassPlan and activeClassKey == classKey then
-        local changed = PromotionClassPlanner.Toggle(activeClassPlan, promotionType)
+        local changed
+        if editingAutoPath then
+          changed = PromotionAutoPath.Toggle(activeClassPlan, promotionType)
+          if changed then
+            PromotionAutoPath.Set(Game.GetActivePlayer(), classKey, activeClassPlan.sequence)
+          end
+        else
+          changed = PromotionClassPlanner.Toggle(activeClassPlan, promotionType)
+        end
         if changed then
           PlacePromotions(nil, classKey)
         end
@@ -665,6 +821,25 @@ function DrawPromotionButton(x, y, liveUnit, promotionType, classKey, node)
       HighlightPromotionRelations(nil)
     end
   end)
+  if path and path.take and #path.options == 2 then
+    -- Each half of the card stands for one path: top for the upper one.
+    local function half(optionIndex)
+      return {
+        enter = function()
+          HighlightPromotionRelations(promotionType, optionIndex)
+        end,
+        exit = function()
+          if hoveredPromotionType == promotionType and hoveredOption == optionIndex then
+            HighlightPromotionRelations(nil)
+          end
+        end,
+        click = function()
+          OnTakePromotionPath(promotionType, optionIndex)
+        end,
+      }
+    end
+    ButtonManagerSetHalves(button, half(1), half(2))
+  end
 end
 
 g_ClassList = nil
@@ -780,7 +955,12 @@ function OnDisplay(unitID)
     statsPanel:Reset()
   end
   Controls.SwitchModeButton:SetHide(false)
+  PromotionPathCancel()
   selectedUnitID = unitID
+  -- A path is edited in the class view only.
+  if unitID then
+    StopEditingAutoPath()
+  end
   if not isTreeVisible then
     -- Every opening starts with Small cards; D switches to Normal until the
     -- panel closes. Switching mode while open keeps the chosen size.
@@ -804,8 +984,10 @@ end
 Controls.ResizeButton:RegisterCheckHandler(OnResize)
 
 function OnClose()
+  PromotionPathCancel()
   Hide()
   UIManager:DequeuePopup(ContextPtr)
+  StopEditingAutoPath()
 end
 Controls.CloseButton:RegisterCallback(Mouse.eLClick, OnClose)
 Events.GameplaySetActivePlayer.Add(OnClose)
@@ -895,6 +1077,7 @@ function OnSelectPromotion(promotionID)
   then
     return
   end
+  PromotionPathCancel()
   Events.AudioPlay2DSound("AS2D_INTERFACE_UNIT_PROMOTION")
   Game.HandleAction(GetActionForPromotion(promotionID))
 end
@@ -903,15 +1086,72 @@ function OnResetClassPlan()
   if not activeClassPlan or not activeClassKey then
     return
   end
-  PromotionClassPlanner.Reset(activeClassPlan)
+  if editingAutoPath then
+    -- Clearing the path turns auto-promotion off for the class.
+    PromotionAutoPath.Reset(activeClassPlan)
+    PromotionAutoPath.Set(Game.GetActivePlayer(), activeClassKey, {})
+  else
+    PromotionClassPlanner.Reset(activeClassPlan)
+  end
   PlacePromotions(nil, activeClassKey)
 end
 Controls.ResetClassPlanButton:RegisterCallback(Mouse.eLClick, OnResetClassPlan)
 
+-- Units with a promotion ready take the next steps of their class's path.
+-- Not the unit open in the tree, whose promotions the player is choosing,
+-- nor while a path is being edited. Single player and hotseat promote every
+-- unit at once; network multiplayer only the selected unit, by its action.
+local autoPromoting = false
+function AutoPromote()
+  if autoPromoting or editingAutoPath then
+    return
+  end
+  autoPromoting = true
+  local viewedUnitID = isTreeVisible and selectedUnitID or nil
+  local ok, err = pcall(function()
+    if Game.IsNetworkMultiPlayer() then
+      local liveUnit = UI.GetHeadSelectedUnit()
+      if liveUnit and liveUnit:GetID() ~= viewedUnitID then
+        PromotionAutoPath.PromoteSelected(liveUnit)
+      end
+    else
+      PromotionAutoPath.PromoteAll(Game.GetActivePlayer(), viewedUnitID)
+    end
+  end)
+  autoPromoting = false
+  if not ok then
+    print("Promotion Tree auto-promotion: " .. tostring(err))
+  end
+end
+Events.ActivePlayerTurnStart.Add(AutoPromote)
+Events.UnitSelectionChanged.Add(AutoPromote)
+
+function StopEditingAutoPath()
+  if editingAutoPath then
+    editingAutoPath = false
+    AutoPromote()
+  end
+end
+
+function OnAutoPathButton()
+  if not activeClassKey then
+    return
+  end
+  if editingAutoPath then
+    StopEditingAutoPath()
+  else
+    editingAutoPath = true
+  end
+  PlacePromotions(nil, activeClassKey)
+end
+Controls.AutoPathButton:RegisterCallback(Mouse.eLClick, OnAutoPathButton)
+
 function OnUnitInfoDirty()
+  AutoPromote()
   if isTreeVisible then
     local liveUnit = UI.GetHeadSelectedUnit()
 
+    PromotionPathAdvance(liveUnit)
     if liveUnit and liveUnit:GetID() == selectedUnitID then
       PlaceUnit(liveUnit)
     end

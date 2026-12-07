@@ -239,32 +239,38 @@ end
 -- Rebuilding the network on mouse movement changes draw order and can put
 -- pipes in front of promotion cards. Shared straight sections retain every
 -- traversing owner; flow-junction curves retain only their turning owners.
-function PipeManagerHighlightEdges(edgeKeys)
-  local nextFocusedPieces = {}
-  for key, enabled in pairs(edgeKeys or {}) do
-    if enabled then
-      for _, piece in ipairs(piecesByEdge[key] or {}) do
-        nextFocusedPieces[piece] = true
+-- otherEdgeKeys, optional, get half the tint: the path the pointer is not choosing.
+function PipeManagerHighlightEdges(edgeKeys, otherEdgeKeys)
+  local nextFocusedPieces = {} -- piece -> tint strength, 1 or 0.5
+  for strength, keys in pairs({ [0.5] = otherEdgeKeys or {}, [1] = edgeKeys or {} }) do
+    for key, enabled in pairs(keys) do
+      if enabled then
+        for _, piece in ipairs(piecesByEdge[key] or {}) do
+          nextFocusedPieces[piece] = math.max(nextFocusedPieces[piece] or 0, strength)
+        end
       end
     end
   end
   for piece in pairs(focusedPieces) do
     if not nextFocusedPieces[piece] and piece.icon then
       piece.icon:SetColor(Color(piece.r, piece.g, piece.b, piece.a))
-      piece.focused = false
+      piece.focused = nil
     end
   end
-  for piece in pairs(nextFocusedPieces) do
-    if not piece.focused and piece.icon then
+  for piece, strength in pairs(nextFocusedPieces) do
+    if piece.focused ~= strength and piece.icon then
+      local function tint(channel, blue)
+        return channel * (1 - strength + strength * blue)
+      end
       piece.icon:SetColor(
         Color(
-          piece.r * HOVER_BLUE_R,
-          piece.g * HOVER_BLUE_G,
-          piece.b * HOVER_BLUE_B,
+          tint(piece.r, HOVER_BLUE_R),
+          tint(piece.g, HOVER_BLUE_G),
+          tint(piece.b, HOVER_BLUE_B),
           piece.focusedAlpha
         )
       )
-      piece.focused = true
+      piece.focused = strength
     end
   end
   focusedPieces = nextFocusedPieces
